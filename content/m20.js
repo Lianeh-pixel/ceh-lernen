@@ -1,0 +1,50 @@
+CEH.add(20, {
+  lessons: [
+    { t: { de: "Symmetrisch & asymmetrisch", en: "Symmetric & asymmetric" },
+      b: { de: "**Symmetrisch**: ein gemeinsamer Schlüssel, schnell. **AES** (128/192/256 Bit, Standard), **DES** (56 Bit, unsicher), **3DES**, **Blowfish**, **Twofish**, **RC4** (Stromchiffre).\nProblem: Schlüssel sicher austauschen.\n\n**Asymmetrisch**: Schlüsselpaar (öffentlich/privat), langsamer. **RSA** (Faktorisierung), **ECC** (kurze Schlüssel), **Diffie-Hellman** (Schlüsselaustausch), **ElGamal**, **DSA**.\n\nIn der Praxis **hybrid**: asymmetrisch den Sitzungsschlüssel tauschen, symmetrisch die Daten verschlüsseln (z. B. TLS).",
+          en: "**Symmetric**: one shared key, fast. **AES** (128/192/256-bit, standard), **DES** (56-bit, insecure), **3DES**, **Blowfish**, **Twofish**, **RC4** (stream cipher).\nProblem: exchanging the key securely.\n\n**Asymmetric**: key pair (public/private), slower. **RSA** (factoring), **ECC** (short keys), **Diffie-Hellman** (key exchange), **ElGamal**, **DSA**.\n\nIn practice **hybrid**: exchange the session key asymmetrically, encrypt data symmetrically (e.g. TLS)." },
+      m: { de: "Mit dem öffentlichen Schlüssel des Empfängers verschlüsseln. Mit dem eigenen privaten signieren.", en: "Encrypt with the recipient's public key. Sign with your own private key." } },
+    { t: { de: "Hashes & Signaturen", en: "Hashes & signatures" },
+      b: { de: "Ein **Hash** ist ein Einweg-Fingerabdruck fester Länge: **MD5** (128 Bit, gebrochen), **SHA-1** (160 Bit, gebrochen), **SHA-256**, SHA-3. Zweck: **Integrität**.\n\n**Kollision**: zwei Eingaben, gleicher Hash. **Salt** macht gleiche Passwörter unterschiedlich und hilft gegen **Rainbow Tables**. Für Passwörter: **bcrypt**, scrypt, Argon2.\n\n**HMAC**: Hash mit geheimem Schlüssel → Integrität + Authentizität.\n\n**Digitale Signatur**: Hash mit dem **privaten** Schlüssel des Absenders signiert → Integrität, Authentizität, **Nichtabstreitbarkeit**.",
+          en: "A **hash** is a fixed-length one-way fingerprint: **MD5** (128-bit, broken), **SHA-1** (160-bit, broken), **SHA-256**, SHA-3. Purpose: **integrity**.\n\n**Collision**: two inputs, same hash. A **salt** makes identical passwords differ and helps against **rainbow tables**. For passwords: **bcrypt**, scrypt, Argon2.\n\n**HMAC**: hash with a secret key → integrity + authenticity.\n\n**Digital signature**: hash signed with the sender's **private** key → integrity, authenticity, **non-repudiation**." } },
+    { t: { de: "PKI & Protokolle", en: "PKI & protocols" },
+      b: { de: "**PKI**: Eine **CA** (Certificate Authority) bestätigt per **X.509-Zertifikat**, dass ein öffentlicher Schlüssel zu jemandem gehört. Die **RA** prüft Identitäten. Gesperrte Zertifikate: **CRL** oder **OCSP**. **Certificate Pinning** schützt vor gefälschten Zertifikaten.\n\nProtokolle: **TLS** (HTTPS), **SSH**, **IPsec** (AH = Integrität, ESP = Verschlüsselung; Transport- vs. Tunnelmodus), **PGP/GPG** (Web of Trust), **S/MIME**.\n\nVerschlüsselung von Datenträgern: **BitLocker**, **VeraCrypt**, FileVault.",
+          en: "**PKI**: a **CA** (certificate authority) confirms via an **X.509 certificate** that a public key belongs to someone. The **RA** verifies identities. Revoked certificates: **CRL** or **OCSP**. **Certificate pinning** protects against forged certificates.\n\nProtocols: **TLS** (HTTPS), **SSH**, **IPsec** (AH = integrity, ESP = encryption; transport vs. tunnel mode), **PGP/GPG** (web of trust), **S/MIME**.\n\nDisk encryption: **BitLocker**, **VeraCrypt**, FileVault." } },
+    { t: { de: "Kryptoangriffe", en: "Cryptographic attacks" },
+      b: { de: "- **Brute Force**, **Wörterbuch**, **Rainbow Tables**\n- **Birthday Attack**: findet Hash-Kollisionen schneller als erwartet\n- **Known-Plaintext**, **Chosen-Plaintext**, **Ciphertext-only**, **Chosen-Ciphertext**\n- **Meet-in-the-Middle**: Grund, warum 2DES kaum sicherer als DES ist\n- **Side-Channel** (Zeit, Strom), **Rubber-Hose** (Zwang)\n- **Downgrade**: POODLE (SSL 3.0), FREAK, Logjam\n- **Padding Oracle**, **DROWN**\n\nTools: **hashcat**, John the Ripper, CrypTool.",
+          en: "- **Brute force**, **dictionary**, **rainbow tables**\n- **Birthday attack**: finds hash collisions faster than expected\n- **Known-plaintext**, **chosen-plaintext**, **ciphertext-only**, **chosen-ciphertext**\n- **Meet-in-the-middle**: why 2DES is barely stronger than DES\n- **Side channel** (timing, power), **rubber-hose** (coercion)\n- **Downgrade**: POODLE (SSL 3.0), FREAK, Logjam\n- **Padding oracle**, **DROWN**\n\nTools: **hashcat**, John the Ripper, CrypTool." },
+      m: { de: "Birthday Attack = Kollisionen. Salt = gegen Rainbow Tables.", en: "Birthday attack = collisions. Salt = against rainbow tables." } }
+  ],
+  check: { q: "Alice wants to send Bob a confidential message using asymmetric encryption. Which key does she use?", o: ["Alice's private key", "Alice's public key", "Bob's public key", "Bob's private key"], a: 2,
+    x: { de: "Vertraulich → mit dem **öffentlichen Schlüssel des Empfängers** (Bob).", en: "Confidential → the **recipient's public key** (Bob)." } },
+  questions: [
+    { q: "Which key is used to create a digital signature?", o: ["Sender's private key", "Sender's public key", "Receiver's public key", "A shared session key"], a: 0, x: { de: "Signieren mit dem **eigenen privaten Schlüssel**.", en: "Sign with your **own private key**." } },
+    { q: "Which algorithm is a symmetric block cipher and current standard?", o: ["RSA", "AES", "ECC", "Diffie-Hellman"], a: 1, x: { de: "**AES** (Rijndael).", en: "**AES** (Rijndael)." } },
+    { q: "Diffie-Hellman is primarily used for…", o: ["Hashing", "Key exchange", "Digital signatures only", "Disk encryption"], a: 1, x: { de: "**Schlüsselaustausch** über unsichere Kanäle.", en: "**Key exchange** over insecure channels." } },
+    { q: "What output length does MD5 produce?", o: ["128 bits", "160 bits", "256 bits", "512 bits"], a: 0, x: { de: "MD5 = **128 Bit**, SHA-1 = 160, SHA-256 = 256.", en: "MD5 = **128 bits**, SHA-1 = 160, SHA-256 = 256." } },
+    { q: "Adding random data to passwords before hashing defends against…", o: ["Rainbow tables", "Keyloggers", "Phishing", "Side channels"], a: 0, x: { de: "**Salt** macht vorberechnete Tabellen nutzlos.", en: "A **salt** makes precomputed tables useless." } },
+    { q: "Which attack exploits probability to find two inputs with the same hash?", o: ["Birthday attack", "Replay attack", "Meet-in-the-middle", "Rubber-hose"], a: 0, x: { de: "**Birthday Attack**.", en: "**Birthday attack**." } },
+    { q: "Which protocol checks the revocation status of a certificate in real time?", o: ["OCSP", "LDAP", "CRL", "SCEP"], a: 0, x: { de: "**OCSP** fragt live, CRL ist eine Liste.", en: "**OCSP** checks live, CRL is a list." } },
+    { q: "Which IPsec component provides encryption?", o: ["AH", "ESP", "IKE only", "ISAKMP"], a: 1, x: { de: "**ESP** verschlüsselt, AH sichert nur Integrität.", en: "**ESP** encrypts, AH only ensures integrity." } },
+    { q: "Which attack forced a fallback to SSL 3.0 and exploited CBC padding?", o: ["POODLE", "Heartbleed", "KRACK", "BEAST"], a: 0, x: { de: "**POODLE**.", en: "**POODLE**." } },
+    { q: "The attacker has both plaintext and corresponding ciphertext samples. Which attack model?", o: ["Ciphertext-only", "Known-plaintext", "Chosen-ciphertext", "Rubber-hose"], a: 1, x: { de: "**Known-Plaintext**.", en: "**Known-plaintext**." } },
+    { q: "Why is double DES not much stronger than DES?", o: ["Meet-in-the-middle attack", "Short IV", "Birthday paradox", "Padding oracle"], a: 0, x: { de: "**Meet-in-the-Middle** halbiert den Aufwand fast.", en: "**Meet-in-the-middle** nearly halves the effort." } },
+    { q: "Which trust model does PGP use?", o: ["Hierarchical CA", "Web of trust", "Kerberos", "RADIUS"], a: 1, x: { de: "**Web of Trust**.", en: "**Web of trust**." } },
+    { q: "What does a digital signature provide that encryption alone does not?", o: ["Confidentiality", "Non-repudiation", "Compression", "Availability"], a: 1, x: { de: "**Nichtabstreitbarkeit**.", en: "**Non-repudiation**." } },
+    { q: "Which asymmetric algorithm offers equal security with much shorter keys than RSA?", o: ["ECC", "3DES", "Blowfish", "MD5"], a: 0, x: { de: "**ECC** (elliptische Kurven).", en: "**ECC** (elliptic curves)." } }
+  ],
+  cards: [
+    { f: "Symmetric algorithms", b: "AES, DES, 3DES, Blowfish, Twofish, RC4" },
+    { f: "Asymmetric algorithms", b: "RSA, ECC, Diffie-Hellman, ElGamal, DSA" },
+    { f: "Encrypt for Bob", b: "Use Bob's public key" },
+    { f: "Digital signature", b: "Sender's private key · integrity, authenticity, non-repudiation" },
+    { f: "Hash lengths", b: "MD5 128 · SHA-1 160 · SHA-256 256" },
+    { f: "Salt", b: "Random value per password · defeats rainbow tables" },
+    { f: "HMAC", b: "Keyed hash: integrity + authenticity" },
+    { f: "CRL vs. OCSP", b: "Revocation list vs. live status check" },
+    { f: "IPsec AH vs. ESP", b: "Integrity only vs. encryption" },
+    { f: "Birthday attack", b: "Finding hash collisions" },
+    { f: "Meet-in-the-middle", b: "Weakens double encryption (2DES)" },
+    { f: "POODLE", b: "SSL 3.0 downgrade + padding attack" }
+  ]
+});
