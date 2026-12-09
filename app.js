@@ -407,8 +407,11 @@ function bestLesson(q) {
 function L2(o, lg) { return o == null ? "" : typeof o === "string" ? o : (o[lg] || o.de || o.en || ""); }
 function moreBox(q) {
   const en = S.settings.lang === "en";
-  if (!st.more) return `<button class="more" data-a="more">${en ? "Learn more" : "Mehr dazu"}${svg("chev")}</button>`;
-  let h = `<div class="morebox">`;
+  return `<button class="more" data-a="more">${en ? "Learn more" : "Mehr dazu"}${svg("chev")}</button>`;
+}
+function moreSheet(q) {
+  const en = S.settings.lang === "en"; const m = MOD[q.n];
+  let h = `<div class="sheetbg" data-a="more"></div><div class="sheet ${st.moreShown ? "" : "anim"}" style="--mc:${col(m.color)}"><button class="grab" data-a="more" aria-label="Schließen"></button><div class="sh"><b>${en ? "Learn more" : "Mehr dazu"}</b>${langToggle()}<button class="x" data-a="more">${svg("x")}</button></div><div class="sb">`;
   const rows = q.o.map((o, i) => ({ o, i, g: gloss(o, q.n) })).filter(r => r.g);
   if (rows.length) h += `<div class="mh">${en ? "The answers" : "Die Antworten"}</div>` + rows.map(r => `<div class="gl ${r.i === q.a ? "ok" : ""}"><b>${esc(r.o)}</b><span>${esc(r.g.b)}${r.g.x ? " · " + esc(L(r.g.x)) : ""}</span></div>`).join("");
   const b = bestLesson(q);
@@ -417,7 +420,7 @@ function moreBox(q) {
     h += `<div class="mh">${en ? "From the lesson" : "Aus der Lektion"} · ${esc(m.short)}</div><div class="ml"><h3>${esc(L(b.l.t))}</h3>${fmt(L(b.l.b))}${b.l.fig && FIG[b.l.fig] ? `<div class="fig">${FIG[b.l.fig]()}</div>` : ""}${b.l.m ? `<div class="merk" style="--mc:${col(m.color)}"><b class="h">${en ? "Remember" : "Merksatz"}</b>${fmt(L(b.l.m)).replace(/^<p>|<\/p>$/g, "")}</div>` : ""}</div>`;
     h += `<button class="more" data-a="morelesson" data-n="${b.n}" data-i="${b.i}">${en ? "Open full lesson" : "Ganze Lektion öffnen"}${svg("arrow")}</button>`;
   }
-  return h + `<button class="more" data-a="more">${en ? "Show less" : "Weniger"}</button></div>`;
+  return h + `</div></div>`;
 }
 
 function langToggle() { return `<span class="lang"><button class="${S.settings.lang === "de" ? "on" : ""}" data-a="lang" data-v="de">DE</button><button class="${S.settings.lang === "en" ? "on" : ""}" data-a="lang" data-v="en">EN</button></span>`; }
@@ -452,6 +455,7 @@ function sQuiz() {
     const ok = s.picked === q.a;
     h += `<div class="card expl"><div class="h"><span style="color:${ok ? "var(--ok)" : "var(--bad)"}">${ok ? (S.settings.lang === "en" ? "Correct!" : "Richtig!") : (S.settings.lang === "en" ? "Wrong" : "Leider falsch")}</span>${langToggle()}</div><div class="b">${fmt(L(q.x))}</div>${moreBox(q)}</div>`;
     h += `<button class="btn" data-a="qnext">${s.i + 1 < s.items.length ? "Weiter" : "Fertig"}</button>`;
+    if (st.more) h += moreSheet(q);
   }
   return h + `</div>`;
 }
@@ -596,7 +600,7 @@ const A = {
   ldone() { const n = st.ses.n; S.lessons[n] = now(); save(); if (st.back) return A.quit(); const m = MOD[n]; if (m.qs.length) startQuiz(weakFirst(m.qs).slice(0, 15), m.title, m.color); else A.quit(); },
   // Fragen
   qpick(d) { const s = st.ses; if (s.picked != null) return; s.picked = +d.v; const id = s.items[s.i]; const ok = s.picked === Q[id].a; if (ok) s.right++; grade(S.q, id, ok); bump("q"); save(); render(); },
-  more() { st.more = !st.more; render(); },
+  more() { st.more = !st.more; st.moreShown = false; render(); if (st.more) st.moreShown = true; },
   morelesson(d) { const n = +d.n, i = +d.i; st.more = false; st.back = st.ses; st.ses = { type: "lesson", n, i, picked: null, perm: MOD[n].check ? shuffle(MOD[n].check.o.map((_, k) => k)) : null }; render(); scrollTop(); },
   qnext() { st.more = false; const s = st.ses; if (s.i + 1 < s.items.length) { s.i++; s.picked = null; render(); scrollTop(); } else { s.end = true; render(); scrollTop(); } },
   redo() { const s = st.ses; startQuiz(s.items.filter(id => S.q[id] && S.q[id].ok === false), "Falsche nochmal", "rot"); },
@@ -643,6 +647,7 @@ app.addEventListener("touchend", e => {
 // Tastatur (PC)
 document.addEventListener("keydown", e => {
   if (!st.ses || /INPUT|TEXTAREA/.test((e.target || {}).tagName)) return; const s = st.ses;
+  if (st.more) { if (e.key === "Escape") A.more(); return; }
   if (s.type === "lesson") { if (e.key === "ArrowRight") A.lnext(); if (e.key === "ArrowLeft") A.lprev(); }
   if ((s.type === "quiz" || s.type === "exam") && /^[1-4a-d]$/i.test(e.key)) { const k = "1234".includes(e.key) ? +e.key - 1 : "abcd".indexOf(e.key.toLowerCase()); const b = app.querySelectorAll(".opt")[k]; if (b && !b.disabled) b.click(); }
   if (e.key === "Enter") { const b = app.querySelector('[data-a="qnext"],[data-a="enext"],[data-a="lnext"],[data-a="ldone"]'); if (b) b.click(); }
