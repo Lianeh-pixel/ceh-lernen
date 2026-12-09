@@ -168,7 +168,7 @@ const IC = {
 const svg = (k, cls) => '<svg class="i ' + (cls || "") + '" viewBox="0 0 24 24">' + (IC[k] || "") + "</svg>";
 
 // Bilder der Lernweg-Karten (selbst gezeichnet)
-const GRAD = { blau: ["#0F2A52", "#2E6FD6"], cyan: ["#0B3547", "#1D8DB8"], rose: ["#7A2445", "#D2457A"], mint: ["#0F4A3A", "#1E9E70"], rot: ["#6B1F1F", "#D9443C"], stahl: ["#253041", "#4F6A8F"] };
+const GRAD = { blau: ["#0F2A52", "#2E6FD6"], cyan: ["#0B3547", "#1D8DB8"], rose: ["#7A2445", "#D2457A"], mint: ["#0F4A3A", "#1E9E70"], rot: ["#6B1F1F", "#D9443C"], stahl: ["#0B4A4C", "#14A3A0"] };
 let uid = 0;
 function art(kind, color, seed) {
   const id = "g" + (uid++); const W = 350, H = 130; const g = GRAD[color] || GRAD.blau; let m = "";
