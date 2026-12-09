@@ -1,8 +1,6 @@
 /* Offline-Unterstützung: App und Inhalte werden zwischengespeichert, Fortschritt kommt von Supabase. */
-const VERSION = "ceh-v1";
-const SHELL = ["./", "index.html", "style.css?v=1", "app.js?v=1", "config.js?v=1", "vendor/supabase.js",
-  "content/modules.js?v=1", "content/m01.js?v=1", "content/m02.js?v=1", "content/m03.js?v=1", "content/m04.js?v=1", "content/cheats.js?v=1",
-  "manifest.webmanifest?i=1", "icons/icon-192.png?i=1", "icons/icon-512.png?i=1", "icons/apple-touch-icon.png?i=1", "icons/icon.svg?i=1", "icons/favicon-32.png?i=1"];
+const VERSION = "ceh-v2";
+const SHELL = ["./", "index.html", "style.css?v=2", "app.js?v=2", "config.js?v=2", "vendor/supabase.js", "content/modules.js?v=2", "content/m01.js?v=2", "content/m02.js?v=2", "content/m03.js?v=2", "content/m04.js?v=2", "content/m05.js?v=2", "content/m06.js?v=2", "content/m07.js?v=2", "content/m08.js?v=2", "content/cheats.js?v=2", "manifest.webmanifest?i=1", "icons/icon-192.png?i=1", "icons/icon-512.png?i=1", "icons/apple-touch-icon.png?i=1", "icons/icon.svg?i=1", "icons/favicon-32.png?i=1"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== VERSION).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
