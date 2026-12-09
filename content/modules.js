@@ -27,5 +27,7 @@ window.CEH = {
   add: function (n, d) { this.data[n] = d; },
   whys: {},
   why: function (n, arr) { this.whys[n] = arr; },
+  extra: {},
+  more: function (n, arr) { (this.extra[n] = this.extra[n] || []).push.apply(this.extra[n], arr); },
   cheats: []
 };

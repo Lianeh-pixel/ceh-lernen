@@ -19,7 +19,7 @@ C.modules.forEach(m => {
   m.lessons = d.lessons || [];
   m.check = d.check || null;
   const W = (C.whys || {})[m.n] || [];
-  m.qs = (d.questions || []).map((q, i) => { const id = m.n + "-" + (i + 1); Q[id] = Object.assign({ id, n: m.n, w: W[i] || null }, q); return id; });
+  m.qs = (d.questions || []).concat((C.extra || {})[m.n] || []).map((q, i) => { const id = m.n + "-" + (i + 1); Q[id] = Object.assign({ id, n: m.n, w: W[i] || null }, q); return id; });
   m.cards = (d.cards || []).map((c, i) => { const id = m.n + "-c" + (i + 1); CARD[id] = Object.assign({ id, n: m.n }, c); return id; });
   m.has = m.lessons.length > 0 || m.qs.length > 0;
 });
