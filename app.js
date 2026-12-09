@@ -120,9 +120,11 @@ function fmt(s) {
   if (!s) return "";
   const inline = t => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
   return String(s).split(/\n\n+/).map(p => {
-    const lines = p.split("\n");
-    if (lines.every(l => /^- /.test(l))) return "<ul>" + lines.map(l => "<li>" + inline(l.slice(2)) + "</li>").join("") + "</ul>";
-    return "<p>" + lines.map(inline).join("<br>") + "</p>";
+    const out = []; let txt = [], li = [];
+    const flushT = () => { if (txt.length) out.push("<p>" + txt.map(inline).join("<br>") + "</p>"); txt = []; };
+    const flushL = () => { if (li.length) out.push("<ul>" + li.map(l => "<li>" + inline(l) + "</li>").join("") + "</ul>"); li = []; };
+    p.split("\n").forEach(l => { if (/^- /.test(l)) { flushT(); li.push(l.slice(2)); } else { flushL(); txt.push(l); } });
+    flushT(); flushL(); return out.join("");
   }).join("");
 }
 const L = o => o == null ? "" : (typeof o === "string" ? o : (o[S.settings.lang] || o.de || o.en || ""));
@@ -369,6 +371,55 @@ function startExam() {
   render(); scrollTop(); tick();
 }
 
+
+// ---------- „Mehr dazu“: Begriffe der Antworten + passende Lernkarte ----------
+const STOP = new Set("which what that this with from into does have been their they your then than when where while about after before other these those also only more most such very each over under using used uses called attack attacker example data system systems".split(" "));
+const norm = t => String(t).toLowerCase().replace(/[`*„“"'()]/g, "").replace(/\s+/g, " ").trim();
+function gloss(opt, n) {
+  const o = norm(opt); if (o.length < 3) return null; let best = null;
+  for (const id in CARD) {
+    const c = CARD[id]; const parts = norm(c.f).split(/\s*(?:\/|·|,| vs\.? )\s*/);
+    for (const p of parts) {
+      let sc = 0;
+      if (p === o) sc = 3; else if (p.length >= 4 && new RegExp("(^|\\W)" + p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\W|$)").test(o)) sc = 2; else if (o.length >= 4 && p.includes(o)) sc = 1;
+      if (sc) { sc += c.n === n ? .5 : 0; if (!best || sc > best.sc) best = { sc, c }; }
+    }
+  }
+  return best && best.sc >= 1.5 ? best.c : null;
+}
+function bestLesson(q) {
+  const strip = t => norm(t).replace(/[^a-z0-9äöüß.\- ]/g, " ");
+  const bold = (L2(q.x, "de") + " " + L2(q.x, "en")).match(/\*\*(.+?)\*\*/g) || [];
+  const toks = new Map();
+  const add = (t, w) => strip(t).split(" ").forEach(x => { if (x.length > 3 && !STOP.has(x)) toks.set(x, Math.max(toks.get(x) || 0, w)); });
+  add(q.q, 1); add(q.o[q.a], 3); bold.forEach(b => add(b, 3));
+  let best = null;
+  for (const n of [q.n, ...Object.keys(MOD).map(Number).filter(k => k !== q.n)]) {
+    MOD[n].lessons.forEach((l, i) => {
+      const txt = " " + strip(L2(l.t, "de") + " " + L2(l.t, "en") + " " + L2(l.b, "de") + " " + L2(l.b, "en") + " " + (l.m ? L2(l.m, "en") : "")) + " ";
+      let sc = 0; toks.forEach((w, t) => { if (txt.includes(" " + t)) sc += w; });
+      if (n !== q.n) sc *= .6;
+      if (!best || sc > best.sc) best = { sc, n, i, l };
+    });
+  }
+  return best && best.sc > 0 ? best : null;
+}
+function L2(o, lg) { return o == null ? "" : typeof o === "string" ? o : (o[lg] || o.de || o.en || ""); }
+function moreBox(q) {
+  const en = S.settings.lang === "en";
+  if (!st.more) return `<button class="more" data-a="more">${en ? "Learn more" : "Mehr dazu"}${svg("chev")}</button>`;
+  let h = `<div class="morebox">`;
+  const rows = q.o.map((o, i) => ({ o, i, g: gloss(o, q.n) })).filter(r => r.g);
+  if (rows.length) h += `<div class="mh">${en ? "The answers" : "Die Antworten"}</div>` + rows.map(r => `<div class="gl ${r.i === q.a ? "ok" : ""}"><b>${esc(r.o)}</b><span>${esc(r.g.b)}${r.g.x ? " · " + esc(L(r.g.x)) : ""}</span></div>`).join("");
+  const b = bestLesson(q);
+  if (b) {
+    const m = MOD[b.n];
+    h += `<div class="mh">${en ? "From the lesson" : "Aus der Lektion"} · ${esc(m.short)}</div><div class="ml"><h3>${esc(L(b.l.t))}</h3>${fmt(L(b.l.b))}${b.l.fig && FIG[b.l.fig] ? `<div class="fig">${FIG[b.l.fig]()}</div>` : ""}${b.l.m ? `<div class="merk" style="--mc:${col(m.color)}"><b class="h">${en ? "Remember" : "Merksatz"}</b>${fmt(L(b.l.m)).replace(/^<p>|<\/p>$/g, "")}</div>` : ""}</div>`;
+    h += `<button class="more" data-a="morelesson" data-n="${b.n}" data-i="${b.i}">${en ? "Open full lesson" : "Ganze Lektion öffnen"}${svg("arrow")}</button>`;
+  }
+  return h + `<button class="more" data-a="more">${en ? "Show less" : "Weniger"}</button></div>`;
+}
+
 function langToggle() { return `<span class="lang"><button class="${S.settings.lang === "de" ? "on" : ""}" data-a="lang" data-v="de">DE</button><button class="${S.settings.lang === "en" ? "on" : ""}" data-a="lang" data-v="en">EN</button></span>`; }
 
 function sLesson() {
@@ -399,7 +450,7 @@ function sQuiz() {
   h += s.perm[s.i].map((oi, k) => { let c = ""; if (done) { if (oi === q.a) c = "ok"; else if (oi === s.picked) c = "no"; } return `<button class="opt ${c}" data-a="qpick" data-v="${oi}" ${done ? "disabled" : ""}><b>${"ABCD"[k]}</b>${esc(q.o[oi])}</button>`; }).join("");
   if (done) {
     const ok = s.picked === q.a;
-    h += `<div class="card expl"><div class="h"><span style="color:${ok ? "var(--ok)" : "var(--bad)"}">${ok ? (S.settings.lang === "en" ? "Correct!" : "Richtig!") : (S.settings.lang === "en" ? "Wrong" : "Leider falsch")}</span>${langToggle()}</div><div class="b">${fmt(L(q.x))}</div></div>`;
+    h += `<div class="card expl"><div class="h"><span style="color:${ok ? "var(--ok)" : "var(--bad)"}">${ok ? (S.settings.lang === "en" ? "Correct!" : "Richtig!") : (S.settings.lang === "en" ? "Wrong" : "Leider falsch")}</span>${langToggle()}</div><div class="b">${fmt(L(q.x))}</div>${moreBox(q)}</div>`;
     h += `<button class="btn" data-a="qnext">${s.i + 1 < s.items.length ? "Weiter" : "Fertig"}</button>`;
   }
   return h + `</div>`;
@@ -536,16 +587,18 @@ const A = {
   excount(d) { st.examCfg.count = +d.v; render(); }, extime(d) { st.examCfg.timed = d.v === "1"; render(); },
   exstart() { startExam(); },
   noop() {},
-  quit() { st.ses = null; clearInterval(tickT); render(); scrollTop(); },
+  quit() { if (st.back) { st.ses = st.back; st.back = null; render(); return; } st.ses = null; clearInterval(tickT); render(); scrollTop(); },
   examquit() { if (confirmQuit()) A.quit(); },
   // Lektion
   lnext() { const s = st.ses, m = MOD[s.n]; if (s.i + 1 < m.lessons.length + (m.check ? 1 : 0)) { s.i++; render(); scrollTop(); } else A.ldone(); },
   lprev() { if (st.ses.i > 0) { st.ses.i--; render(); scrollTop(); } },
   lpick(d) { st.ses.picked = +d.v; render(); },
-  ldone() { const n = st.ses.n; S.lessons[n] = now(); save(); const m = MOD[n]; if (m.qs.length) startQuiz(weakFirst(m.qs).slice(0, 15), m.title, m.color); else A.quit(); },
+  ldone() { const n = st.ses.n; S.lessons[n] = now(); save(); if (st.back) return A.quit(); const m = MOD[n]; if (m.qs.length) startQuiz(weakFirst(m.qs).slice(0, 15), m.title, m.color); else A.quit(); },
   // Fragen
   qpick(d) { const s = st.ses; if (s.picked != null) return; s.picked = +d.v; const id = s.items[s.i]; const ok = s.picked === Q[id].a; if (ok) s.right++; grade(S.q, id, ok); bump("q"); save(); render(); },
-  qnext() { const s = st.ses; if (s.i + 1 < s.items.length) { s.i++; s.picked = null; render(); scrollTop(); } else { s.end = true; render(); scrollTop(); } },
+  more() { st.more = !st.more; render(); },
+  morelesson(d) { const n = +d.n, i = +d.i; st.more = false; st.back = st.ses; st.ses = { type: "lesson", n, i, picked: null, perm: MOD[n].check ? shuffle(MOD[n].check.o.map((_, k) => k)) : null }; render(); scrollTop(); },
+  qnext() { st.more = false; const s = st.ses; if (s.i + 1 < s.items.length) { s.i++; s.picked = null; render(); scrollTop(); } else { s.end = true; render(); scrollTop(); } },
   redo() { const s = st.ses; startQuiz(s.items.filter(id => S.q[id] && S.q[id].ok === false), "Falsche nochmal", "rot"); },
   bm() { const id = st.ses.items[st.ses.i]; const on = !(S.bm[id] && S.bm[id].on); S.bm[id] = { on, ts: now() }; save(); render(); toast(on ? "Gemerkt" : "Lesezeichen entfernt"); },
   // Prüfung
@@ -596,5 +649,6 @@ document.addEventListener("keydown", e => {
   if (s.type === "cards" && e.key === " ") { e.preventDefault(); A.flip(); }
 });
 
+C.dbg = { Q, startQuiz, st: () => st };
 render();
 })();
