@@ -18,7 +18,8 @@ C.modules.forEach(m => {
   const d = C.data[m.n] || {};
   m.lessons = d.lessons || [];
   m.check = d.check || null;
-  m.qs = (d.questions || []).map((q, i) => { const id = m.n + "-" + (i + 1); Q[id] = Object.assign({ id, n: m.n }, q); return id; });
+  const W = (C.whys || {})[m.n] || [];
+  m.qs = (d.questions || []).map((q, i) => { const id = m.n + "-" + (i + 1); Q[id] = Object.assign({ id, n: m.n, w: W[i] || null }, q); return id; });
   m.cards = (d.cards || []).map((c, i) => { const id = m.n + "-c" + (i + 1); CARD[id] = Object.assign({ id, n: m.n }, c); return id; });
   m.has = m.lessons.length > 0 || m.qs.length > 0;
 });
@@ -375,18 +376,6 @@ function startExam() {
 // ---------- „Mehr dazu“: Begriffe der Antworten + passende Lernkarte ----------
 const STOP = new Set("which what that this with from into does have been their they your then than when where while about after before other these those also only more most such very each over under using used uses called attack attacker example data system systems".split(" "));
 const norm = t => String(t).toLowerCase().replace(/[`*„“"'()]/g, "").replace(/\s+/g, " ").trim();
-function gloss(opt, n) {
-  const o = norm(opt); if (o.length < 3) return null; let best = null;
-  for (const id in CARD) {
-    const c = CARD[id]; const parts = norm(c.f).split(/\s*(?:\/|·|,| vs\.? )\s*/);
-    for (const p of parts) {
-      let sc = 0;
-      if (p === o) sc = 3; else if (p.length >= 4 && new RegExp("(^|\\W)" + p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\W|$)").test(o)) sc = 2; else if (o.length >= 4 && p.includes(o)) sc = 1;
-      if (sc) { sc += c.n === n ? .5 : 0; if (!best || sc > best.sc) best = { sc, c }; }
-    }
-  }
-  return best && best.sc >= 1.5 ? best.c : null;
-}
 function bestLesson(q) {
   const strip = t => norm(t).replace(/[^a-z0-9äöüß.\- ]/g, " ");
   const bold = (L2(q.x, "de") + " " + L2(q.x, "en")).match(/\*\*(.+?)\*\*/g) || [];
@@ -407,19 +396,14 @@ function bestLesson(q) {
 function L2(o, lg) { return o == null ? "" : typeof o === "string" ? o : (o[lg] || o.de || o.en || ""); }
 function moreBox(q) {
   const en = S.settings.lang === "en";
-  return `<button class="more" data-a="more">${en ? "Learn more" : "Mehr dazu"}${svg("chev")}</button>`;
+  return q.w ? `<button class="more" data-a="more">${en ? "Why?" : "Warum?"}${svg("chev")}</button>` : "";
 }
 function moreSheet(q) {
   const en = S.settings.lang === "en"; const m = MOD[q.n];
-  let h = `<div class="sheetbg" data-a="more"></div><div class="sheet ${st.moreShown ? "" : "anim"}" style="--mc:${col(m.color)}"><button class="grab" data-a="more" aria-label="Schließen"></button><div class="sh"><b>${en ? "Learn more" : "Mehr dazu"}</b>${langToggle()}<button class="x" data-a="more">${svg("x")}</button></div><div class="sb">`;
-  const rows = q.o.map((o, i) => ({ o, i, g: gloss(o, q.n) })).filter(r => r.g);
-  if (rows.length) h += `<div class="mh">${en ? "The answers" : "Die Antworten"}</div>` + rows.map(r => `<div class="gl ${r.i === q.a ? "ok" : ""}"><b>${esc(r.o)}</b><span>${esc(r.g.b)}${r.g.x ? " · " + esc(L(r.g.x)) : ""}</span></div>`).join("");
+  let h = `<div class="sheetbg" data-a="more"></div><div class="sheet ${st.moreShown ? "" : "anim"}" style="--mc:${col(m.color)}"><button class="grab" data-a="more" aria-label="Schließen"></button><div class="sh"><b>${en ? "Why" : "Warum"} „${esc(q.o[q.a])}“?</b>${langToggle()}<button class="x" data-a="more">${svg("x")}</button></div><div class="sb">`;
+  if (q.w) h += `<div class="ml">${fmt(L(q.w))}</div>`;
   const b = bestLesson(q);
-  if (b) {
-    const m = MOD[b.n];
-    h += `<div class="mh">${en ? "From the lesson" : "Aus der Lektion"} · ${esc(m.short)}</div><div class="ml"><h3>${esc(L(b.l.t))}</h3>${fmt(L(b.l.b))}${b.l.fig && FIG[b.l.fig] ? `<div class="fig">${FIG[b.l.fig]()}</div>` : ""}${b.l.m ? `<div class="merk" style="--mc:${col(m.color)}"><b class="h">${en ? "Remember" : "Merksatz"}</b>${fmt(L(b.l.m)).replace(/^<p>|<\/p>$/g, "")}</div>` : ""}</div>`;
-    h += `<button class="more" data-a="morelesson" data-n="${b.n}" data-i="${b.i}">${en ? "Open full lesson" : "Ganze Lektion öffnen"}${svg("arrow")}</button>`;
-  }
+  if (b) h += `<button class="more" data-a="morelesson" data-n="${b.n}" data-i="${b.i}">${en ? "Open lesson" : "Zur Lektion"}: ${esc(L(b.l.t))}${svg("arrow")}</button>`;
   return h + `</div></div>`;
 }
 
