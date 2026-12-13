@@ -887,7 +887,7 @@ if (NP) {
 function nativeBar() {
   const P = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins; if (!P) return;
   try { if (window.CEHNative) document.documentElement.style.setProperty("--sat", (window.CEHNative.top() || 28) + "px"); } catch (e) {}
-  const light = document.documentElement.getAttribute("data-theme") === "light" && !app.querySelector(".shead");
+  const light = document.documentElement.getAttribute("data-theme") === "light";
   try { P.StatusBar.setStyle({ style: light ? "LIGHT" : "DARK" }); } catch (e) {}
 }
 
