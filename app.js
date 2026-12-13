@@ -25,7 +25,7 @@ C.modules.forEach(m => {
 });
 
 // ---------- Zustand ----------
-function blank() { return { settings: { theme: "auto", lang: "de", goal: 20, ts: 0 }, lessons: {}, q: {}, c: {}, bm: {}, days: {}, exams: [] }; }
+function blank() { return { settings: { theme: "auto", lang: "de", goal: 20, ts: 0 }, resetTs: 0, lessons: {}, q: {}, c: {}, bm: {}, days: {}, exams: [] }; }
 let S = blank();
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
 S.settings = Object.assign(blank().settings, S.settings || {});
@@ -46,6 +46,9 @@ function bump(kind) { const t = today(); const d = S.days[t] || (S.days[t] = { q
 // ---------- Sync (Supabase, Tabelle ceh_state) ----------
 function merge(a, b) {
   const r = blank();
+  // Zurücksetzen: der Stand mit dem älteren Reset-Zeitpunkt zählt nicht mehr (nur Einstellungen bleiben)
+  r.resetTs = Math.max(a.resetTs || 0, b.resetTs || 0);
+  if ((a.resetTs || 0) < r.resetTs) a = Object.assign(blank(), { settings: a.settings }); else if ((b.resetTs || 0) < r.resetTs) b = Object.assign(blank(), { settings: b.settings });
   r.settings = ((b.settings || {}).ts || 0) > ((a.settings || {}).ts || 0) ? Object.assign(blank().settings, b.settings) : Object.assign(blank().settings, a.settings);
   for (const k of ["lessons"]) { r[k] = Object.assign({}, a[k]); for (const [id, v] of Object.entries(b[k] || {})) r[k][id] = Math.max(r[k][id] || 0, v || 0); }
   for (const k of ["q", "c"]) { r[k] = Object.assign({}, a[k]); for (const [id, v] of Object.entries(b[k] || {})) if (!r[k][id] || (v.last || 0) > (r[k][id].last || 0)) r[k][id] = v; }
@@ -143,6 +146,7 @@ const IC = {
   bm: '<path d="M6 3h12v18l-6-4-6 4z"/>',
   stats: '<path d="M5 20V10M12 20V4M19 20v-7"/>', q: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 17h.01"/>',
   err: '<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', exam: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/>',
+  reset: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/>',
   moon: '<path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/>', lang: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
   goal: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
   book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
@@ -287,6 +291,7 @@ function pMehr() {
   h += `<div class="group">` + row("examsetup", "exam", "rose", "Probeprüfung", last ? `Zuletzt ${last.score} % (${last.n} Fragen)` : "Kurz oder wie echt") + `</div>`;
   const th = { auto: "Automatisch", dark: "Dunkel", light: "Hell" }[S.settings.theme];
   h += `<div class="group">` + row("set-theme", "moon", "stahl", "Darstellung", th) + row("set-lang", "lang", "cyan", "Sprache der Erklärungen", S.settings.lang === "de" ? "Deutsch" : "English") + row("set-goal", "goal", "mint", "Tagesziel", `${S.settings.goal} Karten und Fragen`) + row("set-acc", "user", "blau", "Konto & Sync", st.user ? `Angemeldet · ${st.user.email}` : "Nicht angemeldet (nur dieses Gerät)") + `</div>`;
+  h += `<div class="group">` + row("resetall", "reset", "rot", "Fortschritt zurücksetzen", "Alles auf 0, auf allen Geräten") + `</div>`;
   h += `<p class="small muted" style="text-align:center;margin-top:18px">Eigene Übungsinhalte zu den offiziellen CEH-v13-Themen. Keine Original-Prüfungsfragen.</p>`;
   return h;
 }
@@ -599,6 +604,13 @@ const A = {
   // Karten
   flip() { st.ses.turned = !st.ses.turned; render(); },
   cyes() { cardGrade(true); }, cno() { cardGrade(false); },
+  async resetall() {
+    if (!confirm("Fortschritt wirklich auf 0 setzen?\n\nGelöscht werden gelesene Lektionen, beantwortete Fragen, Karteikarten, Fehlerstapel, Lesezeichen, Serie und Probeprüfungen – auf allen angemeldeten Geräten. Einstellungen bleiben.\n\nDas lässt sich nicht rückgängig machen.")) return;
+    S = Object.assign(blank(), { settings: S.settings, resetTs: now() }); st.ses = null; st.view = null;
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+    if (st.user && sb) await push();
+    render(); scrollTop(); toast("Fortschritt zurückgesetzt");
+  },
   // Konto
   authmode() { st.authMode = st.authMode === "signup" ? "login" : "signup"; st.authErr = ""; st.authInfo = ""; render(); },
   async logout() {
