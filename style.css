@@ -248,13 +248,18 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 
 /* Startseite */
 :root { --head: linear-gradient(90deg, #1B8C91 0%, #23916A 36%, #BE425F 71%, #B58118 100%); }
-.shead { margin: calc(-14px - var(--sat)) -18px 0; padding: calc(var(--sat) + 28px) 22px 82px; background: var(--head); color: #fff; border-radius: 0; display: flex; align-items: flex-start; gap: 12px; position: relative; overflow: hidden; }
+.shead { margin: calc(-14px - var(--sat)) -18px 0; padding: calc(var(--sat) + 28px) 22px 82px; background: none; color: #fff; border-radius: 0; display: flex; align-items: flex-start; gap: 12px; position: relative; }
+/* Feder-Verlauf als weicher Schimmer, läuft hinter den Karten ins Grau aus (v39, Lias Wahl B) */
+.shead::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 640px; z-index: 0; pointer-events: none;
+  background: radial-gradient(110% 90% at 0% 0%, rgba(27,140,145,.9), transparent 64%), radial-gradient(70% 80% at 45% 0%, rgba(35,145,106,.55), transparent 62%),
+    radial-gradient(90% 90% at 100% 0%, rgba(190,66,95,.75), transparent 62%), radial-gradient(60% 60% at 75% 0%, rgba(181,129,24,.45), transparent 62%); }
 .shead::after { content: none; }
+[data-theme="light"] .shead { color: #1E2D4A; }
 .shead .tt { flex: 1; min-width: 0; position: relative; z-index: 1; }
 .shead .k { font-size: 13px; opacity: .88; }
 .shead h1 { margin: 2px 0 0; font-size: 26px; font-weight: 750; letter-spacing: -.02em; line-height: 1.15; }
 .ready.inv { background: #fff; color: #1E8C99; position: relative; z-index: 1; }
-.swrap { margin-top: -54px; position: relative; }
+.swrap { margin-top: -54px; position: relative; z-index: 1; }
 .scard { display: block; width: 100%; text-align: left; background: var(--sf); border: 1px solid var(--ln); border-radius: 18px; padding: 13px; box-shadow: 0 8px 22px rgba(30,45,74,.09); color: var(--tx); }
 [data-theme="dark"] .scard { box-shadow: 0 8px 22px rgba(0,0,0,.18); }
 .scard .sr, .scard.sr { display: flex; align-items: center; gap: 11px; }
