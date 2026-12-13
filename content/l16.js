@@ -18,7 +18,11 @@ CEH.lx(16, [
   { at: 4, t: { de: "Funknetze schützen", en: "Securing wireless networks" },
     b: { de: "- **WPA3** oder mindestens WPA2-AES, **kein WEP/TKIP**, **WPS aus**\n- Firmen: **802.1X/EAP-TLS** statt gemeinsamem Passwort\n- langes, zufälliges PSK, regelmäßig ändern\n- **Management Frame Protection (802.11w)** gegen Deauth-Angriffe (in WPA3 Pflicht)\n- Gäste-WLAN getrennt vom Firmennetz, Netzsegmentierung\n- Standard-SSID und Admin-Passwort des AP ändern, Firmware aktualisieren\n- **WIDS/WIPS**: erkennt Rogue APs, Evil Twins, Deauth-Fluten\n- Sendeleistung anpassen, AP-Standort überlegen\n- Clients: automatische Verbindung zu offenen Netzen abschalten, VPN in fremden WLANs\n- Bluetooth: aus, wenn nicht gebraucht, nicht sichtbar, Kopplung nur mit bekannten Geräten",
          en: "- **WPA3** or at least WPA2-AES, **no WEP/TKIP**, **WPS off**\n- Enterprises: **802.1X/EAP-TLS** instead of a shared password\n- long random PSK, change regularly\n- **Management frame protection (802.11w)** against deauth attacks (mandatory in WPA3)\n- guest Wi-Fi separated from the corporate network, segmentation\n- change the AP's default SSID and admin password, update firmware\n- **WIDS/WIPS**: detects rogue APs, evil twins, deauth floods\n- adjust transmit power, think about AP placement\n- Clients: disable auto-connect to open networks, VPN on foreign Wi-Fi\n- Bluetooth: off when unused, not discoverable, pair only with known devices" },
-    m: { de: "802.11w schützt Management-Frames und stoppt Deauth-Angriffe.", en: "802.11w protects management frames and stops deauth attacks." } }
+    m: { de: "802.11w schützt Management-Frames und stoppt Deauth-Angriffe.", en: "802.11w protects management frames and stops deauth attacks." } },
+  { at: 3, t: { de: "Wardriving & WLANs aufspüren", en: "Wardriving & finding Wi-Fi" },
+    b: { de: "Arten, WLANs zu suchen:\n- **Wardriving**: im Auto\n- **Warwalking**: zu Fuß\n- **Warbiking**: mit dem Fahrrad\n- **Warflying**: mit Flugzeug oder **Drohne**\n- **Warchalking**: gefundene WLANs mit Kreidesymbolen an Wänden markieren (offen, geschlossen, WEP)\n\nWerkzeuge: Kismet, inSSIDer, NetSurveyor, Handy-Apps (z. B. WiFi Analyzer), GPS für die Karte, Ergebnisse in **WiGLE**.\n\n**Spektrumanalyse** (z. B. mit Spektrumanalysator oder SDR) zeigt Störungen, Jammer und versteckte Funkquellen. **Heatmaps** zeigen, wie weit ein WLAN über das Gebäude hinaus reicht.\n\nGegenmaßnahme: Reichweite begrenzen, WIPS, regelmäßig selbst nach fremden APs suchen.",
+         en: "Ways to search for Wi-Fi:\n- **Wardriving**: by car\n- **Warwalking**: on foot\n- **Warbiking**: by bicycle\n- **Warflying**: by plane or **drone**\n- **Warchalking**: marking found networks with chalk symbols on walls (open, closed, WEP)\n\nTools: Kismet, inSSIDer, NetSurveyor, phone apps (e.g. WiFi Analyzer), GPS for the map, results in **WiGLE**.\n\n**Spectrum analysis** (e.g. spectrum analyzer or SDR) reveals interference, jammers and hidden radio sources. **Heat maps** show how far a Wi-Fi reaches beyond the building.\n\nCountermeasure: limit range, WIPS, regularly search for rogue APs yourself." },
+    m: { de: "Warchalking = Kreidezeichen für gefundene WLANs.", en: "Warchalking = chalk marks for found Wi-Fi networks." } }
 ], [
   { f: "Yagi antenna", b: "Directional antenna with long range" },
   { f: "EAP-TLS", b: "Certificate-based mutual authentication" },
@@ -34,5 +38,7 @@ CEH.lx(16, [
   { f: "KNOB attack", b: "Forces a tiny Bluetooth encryption key length" },
   { f: "Btlejacking", b: "Hijacking BLE connections" },
   { f: "802.11w", b: "Management frame protection" },
-  { f: "WIPS", b: "Wireless intrusion prevention system" }
+  { f: "WIPS", b: "Wireless intrusion prevention system" },
+  { f: "Warchalking", b: "Chalk symbols marking Wi-Fi networks" },
+  { f: "Warflying", b: "Searching Wi-Fi from aircraft/drones" }
 ]);

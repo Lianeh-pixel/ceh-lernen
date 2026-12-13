@@ -30,7 +30,11 @@ CEH.lx(6, [
   { at: 5, t: { de: "Spuren verwischen vertieft & Erkennung", en: "Covering tracks in depth & detection" },
     b: { de: "**Windows**:\n- Ereignisprotokolle **Security**, **System**, **Application** leeren: `wevtutil cl Security`, PowerShell `Clear-EventLog`, Meterpreter `clearev`\n- Überwachung abschalten: `auditpol /clear` oder einzelne Kategorien deaktivieren\n- Dateien verstecken: `attrib +h`, ADS, Timestomping\n\n**Linux**:\n- Logs in `/var/log` (z. B. `auth.log`, `secure`) bearbeiten oder mit `shred` überschreiben\n- Verlauf: `history -c`, `export HISTSIZE=0`, `unset HISTFILE`\n- Dateien mit Punkt am Anfang verstecken (`.versteckt`)\n\n**Covert Channels**: Daten in erlaubten Protokollen verstecken (ICMP, DNS).\n\nGegen Spurenverwischen: Logs zentral in einem **SIEM** sammeln (Kopie außerhalb der Reichweite des Angreifers), **File Integrity Monitoring**, Alarm bei gelöschten Logs (Windows Ereignis-ID **1102**), EDR.",
          en: "**Windows**:\n- Clear the **Security**, **System**, **Application** event logs: `wevtutil cl Security`, PowerShell `Clear-EventLog`, Meterpreter `clearev`\n- Disable auditing: `auditpol /clear` or disable single categories\n- Hide files: `attrib +h`, ADS, timestomping\n\n**Linux**:\n- Edit logs in `/var/log` (e.g. `auth.log`, `secure`) or overwrite with `shred`\n- History: `history -c`, `export HISTSIZE=0`, `unset HISTFILE`\n- Hide files with a leading dot (`.hidden`)\n\n**Covert channels**: hide data inside allowed protocols (ICMP, DNS).\n\nAgainst track covering: collect logs centrally in a **SIEM** (a copy out of the attacker's reach), **file integrity monitoring**, alert on cleared logs (Windows event ID **1102**), EDR." },
-    m: { de: "Ereignis 1102 = jemand hat das Sicherheitsprotokoll gelöscht.", en: "Event 1102 = someone cleared the security log." } }
+    m: { de: "Ereignis 1102 = jemand hat das Sicherheitsprotokoll gelöscht.", en: "Event 1102 = someone cleared the security log." } },
+  { at: 3, t: { de: "Active Directory von innen erkunden", en: "Enumerating Active Directory from inside" },
+    b: { de: "Nach dem ersten Zugang schaut sich der Angreifer in der Domäne um:\n- `whoami /all`, `whoami /priv` (eigene Gruppen und Rechte)\n- `net user /domain`, `net group \"Domain Admins\" /domain`, `net localgroup administrators`\n- `nltest /dclist:<domäne>` (Domain Controller finden)\n- **PowerView** (PowerShell): `Get-DomainUser`, `Get-DomainComputer`, `Find-LocalAdminAccess`\n- **BloodHound** mit dem Sammler **SharpHound**: Grafik der kürzesten Wege zum Domain Admin\n- Freigaben, Gruppenrichtlinien (z. B. alte Passwörter in **GPP**-Dateien, `cpassword`), Dienstkonten mit SPN (für Kerberoasting)\n\nSchutz: Tiering-Modell für Admins, wenige Domain Admins, Überwachung solcher Abfragen, LAPS, starke Dienstkonto-Passwörter (gMSA).",
+         en: "After initial access the attacker looks around the domain:\n- `whoami /all`, `whoami /priv` (own groups and privileges)\n- `net user /domain`, `net group \"Domain Admins\" /domain`, `net localgroup administrators`\n- `nltest /dclist:<domain>` (find domain controllers)\n- **PowerView** (PowerShell): `Get-DomainUser`, `Get-DomainComputer`, `Find-LocalAdminAccess`\n- **BloodHound** with the collector **SharpHound**: graph of shortest paths to domain admin\n- shares, group policies (e.g. old passwords in **GPP** files, `cpassword`), service accounts with SPNs (for Kerberoasting)\n\nDefenses: admin tiering model, few domain admins, monitoring such queries, LAPS, strong service account passwords (gMSA)." },
+    m: { de: "SharpHound sammelt, BloodHound zeigt den Weg zum Domain Admin.", en: "SharpHound collects, BloodHound shows the path to domain admin." } }
 ], [
   { f: "Password spraying", b: "One common password tried against many accounts" },
   { f: "Credential stuffing", b: "Reusing leaked username/password pairs on other sites" },
@@ -49,5 +53,8 @@ CEH.lx(6, [
   { f: "GTFOBins", b: "Reference for abusing Unix binaries (sudo, SUID)" },
   { f: "Pivoting", b: "Using a compromised host to attack others" },
   { f: "SNOW", b: "Whitespace steganography tool" },
-  { f: "Event ID 1102", b: "Windows security log was cleared" }
+  { f: "Event ID 1102", b: "Windows security log was cleared" },
+  { f: "SharpHound", b: "BloodHound data collector" },
+  { f: "PowerView", b: "PowerShell AD enumeration" },
+  { f: "GPP cpassword", b: "Decryptable password in old Group Policy files" }
 ]);
