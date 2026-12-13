@@ -291,7 +291,7 @@ function pMehr() {
   h += `<div class="group">` + row("examsetup", "exam", "rose", "Probeprüfung", last ? `Zuletzt ${last.score} % (${last.n} Fragen)` : "Kurz oder wie echt") + `</div>`;
   const th = { auto: "Automatisch", dark: "Dunkel", light: "Hell" }[S.settings.theme];
   h += `<div class="group">` + row("set-theme", "moon", "stahl", "Darstellung", th) + row("set-lang", "lang", "cyan", "Sprache der Erklärungen", S.settings.lang === "de" ? "Deutsch" : "English") + row("set-goal", "goal", "mint", "Tagesziel", `${S.settings.goal} Karten und Fragen`) + row("set-acc", "user", "blau", "Konto & Sync", st.user ? `Angemeldet · ${st.user.email}` : "Nicht angemeldet (nur dieses Gerät)") + `</div>`;
-  h += `<div class="group">` + row("resetall", "reset", "rot", "Fortschritt zurücksetzen", "Alles auf 0, auf allen Geräten") + `</div>`;
+  h += `<div class="group">` + row("resetall", "reset", "rot", "Fortschritt zurücksetzen", st.user ? "Nur dein Konto, auf all deinen Geräten" : "Nur auf diesem Gerät") + `</div>`;
   h += `<p class="small muted" style="text-align:center;margin-top:18px">Eigene Übungsinhalte zu den offiziellen CEH-v13-Themen. Keine Original-Prüfungsfragen.</p>`;
   return h;
 }
@@ -605,8 +605,11 @@ const A = {
   flip() { st.ses.turned = !st.ses.turned; render(); },
   cyes() { cardGrade(true); }, cno() { cardGrade(false); },
   async resetall() {
-    if (!confirm("Fortschritt wirklich auf 0 setzen?\n\nGelöscht werden gelesene Lektionen, beantwortete Fragen, Karteikarten, Fehlerstapel, Lesezeichen, Serie und Probeprüfungen – auf allen angemeldeten Geräten. Einstellungen bleiben.\n\nDas lässt sich nicht rückgängig machen.")) return;
-    S = Object.assign(blank(), { settings: S.settings, resetTs: now() }); st.ses = null; st.view = null;
+    const wo = st.user ? `für das Konto ${st.user.email} auf all seinen Geräten. Andere Konten bleiben unberührt.` : "nur auf diesem Gerät.";
+    if (!confirm(`Fortschritt wirklich auf 0 setzen?\n\nGelöscht werden gelesene Lektionen, beantwortete Fragen, Karteikarten, Fehlerstapel, Lesezeichen, Serie und Probeprüfungen – ${wo} Einstellungen bleiben.\n\nDas lässt sich nicht rückgängig machen.`)) return;
+    // Die Zurücksetz-Marke gilt nur fürs angemeldete Konto. Ohne Anmeldung wird nur das Gerät geleert,
+    // damit eine spätere Anmeldung den Fortschritt im Konto nicht löscht.
+    S = Object.assign(blank(), { settings: S.settings, resetTs: st.user ? now() : 0 }); st.ses = null; st.view = null;
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
     if (st.user && sb) await push();
     render(); scrollTop(); toast("Fortschritt zurückgesetzt");
@@ -635,7 +638,7 @@ app.addEventListener("input", e => { if (e.target.dataset.in === "q") { st.q = e
 app.addEventListener("submit", async e => {
   e.preventDefault();
   if (e.target.dataset.f === "login") {
-    const f = new FormData(e.target); st.authEmail = String(f.get("email")).trim(); st.authBusy = true; st.authErr = ""; st.authInfo = ""; render();
+    const f = new FormData(e.target); st.authEmail = String(f.get("email")).trim(); S.resetTs = 0; st.authBusy = true; st.authErr = ""; st.authInfo = ""; render();
     const { error } = await sb.auth.signInWithPassword({ email: String(f.get("email")).trim(), password: String(f.get("pw")) });
     st.authBusy = false; st.authErr = error ? "Anmeldung fehlgeschlagen. E-Mail oder Passwort prüfen." : ""; render();
   }
@@ -643,7 +646,7 @@ app.addEventListener("submit", async e => {
     const f = new FormData(e.target); const pw = String(f.get("pw")); st.authEmail = String(f.get("email")).trim();
     st.authErr = ""; st.authInfo = "";
     if (pw !== String(f.get("pw2"))) { st.authErr = "Die Passwörter stimmen nicht überein."; render(); return; }
-    st.authBusy = true; render();
+    S.resetTs = 0; st.authBusy = true; render();
     const { data, error } = await sb.auth.signUp({ email: String(f.get("email")).trim(), password: pw, options: { emailRedirectTo: location.origin + location.pathname } });
     st.authBusy = false;
     if (error) {
