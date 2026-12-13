@@ -29,5 +29,11 @@ window.CEH = {
   why: function (n, arr) { this.whys[n] = arr; },
   extra: {},
   more: function (n, arr) { (this.extra[n] = this.extra[n] || []).push.apply(this.extra[n], arr); },
+  /* Zusatz-Lektionen (lNN.js): at = Position in den ursprünglichen Lektionen, Karten werden hinten angehängt (IDs bleiben stabil). */
+  lx: function (n, ls, cs) {
+    const d = this.data[n]; const o = d.lessons || []; const out = [];
+    for (let i = 0; i <= o.length; i++) { ls.filter(l => Math.min(l.at, o.length) === i).forEach(l => out.push(l)); if (i < o.length) out.push(o[i]); }
+    d.lessons = out; if (cs) d.cards = (d.cards || []).concat(cs);
+  },
   cheats: []
 };
