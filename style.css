@@ -279,3 +279,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 .scard .lk { width: 17px; height: 17px; color: var(--mu); }
 .mex.lk { opacity: .85; }
 @media (min-width: 760px) { .shead { margin-left: -28px; margin-right: -28px; } }
+/* Bestätigungsfenster */
+.sheet.ask .sb p { margin: 0 0 10px; line-height: 1.5; color: var(--mu); }
+.sheet.ask .btns .btn { margin-top: 8px; }
+.btn.danger { background: var(--rot); color: #fff; }

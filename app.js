@@ -750,7 +750,7 @@ const A = {
   exstart() { startExam(); },
   noop() {},
   quit() { if (st.back) { st.ses = st.back; st.back = null; render(); return; } st.ses = null; clearInterval(tickT); clearInterval(gT); render(); scrollTop(); },
-  examquit() { if (confirmQuit()) A.quit(); },
+  async examquit() { if (await confirmQuit()) A.quit(); },
   // Lektion
   lnext() { const s = st.ses, m = MOD[s.n]; if (s.i + 1 < m.lessons.length + (m.check ? 1 : 0)) { s.i++; if (!st.back && s.i <= m.lessons.length && s.i > (S.lpos[s.n] || 0)) { S.lpos[s.n] = Math.min(s.i, m.lessons.length); save(); } render(); scrollTop(); } else A.ldone(); },
   lprev() { if (st.ses.i > 0) { st.ses.i--; render(); scrollTop(); } },
@@ -766,14 +766,14 @@ const A = {
   // Prüfung
   epick(d) { const s = st.ses; s.ans[s.items[s.i]] = +d.v; render(); },
   enext() { st.ses.i++; render(); scrollTop(); }, eprev() { st.ses.i--; render(); scrollTop(); },
-  esubmit() { const s = st.ses; const open = s.items.length - Object.keys(s.ans).length; if (open && !confirm(`${open} Fragen sind noch offen. Trotzdem abgeben?`)) return; submitExam(); },
+  async esubmit() { const s = st.ses; const open = s.items.length - Object.keys(s.ans).length; if (open && !(await ask("Prüfung abgeben?", `${open} ${open === 1 ? "Frage ist" : "Fragen sind"} noch offen.`, "Abgeben", false, "Weiter prüfen"))) return; submitExam(); },
   redoexam() { const s = st.ses; startQuiz(s.items.filter(id => s.ans[id] !== Q[id].a), "Falsche aus der Prüfung", "rot"); },
   // Karten
   flip() { st.ses.turned = !st.ses.turned; render(); },
   cyes() { cardGrade(true); }, cno() { cardGrade(false); },
   async resetall() {
-    const wo = st.user ? `für das Konto ${st.user.email} auf all seinen Geräten. Andere Konten bleiben unberührt.` : "nur auf diesem Gerät.";
-    if (!confirm(`Fortschritt wirklich auf 0 setzen?\n\nGelöscht werden gelesene Lektionen, beantwortete Fragen, Karteikarten, Fehlerstapel, Lesezeichen, Serie und Probeprüfungen – ${wo} Einstellungen bleiben.\n\nDas lässt sich nicht rückgängig machen.`)) return;
+    const wo = st.user ? `Das gilt für dein Konto ${st.user.email} auf all deinen Geräten. Andere Konten bleiben unberührt.` : "Das gilt nur für dieses Gerät.";
+    if (!(await ask("Fortschritt zurücksetzen?", `Gelöscht werden gelesene Lektionen, beantwortete Fragen, Karteikarten, Fehlerstapel, Lesezeichen, Serie und Probeprüfungen. Einstellungen bleiben.\n\n${wo}\n\nDas lässt sich nicht rückgängig machen.`, "Zurücksetzen", true))) return;
     // Die Zurücksetz-Marke gilt nur fürs angemeldete Konto. Ohne Anmeldung wird nur das Gerät geleert,
     // damit eine spätere Anmeldung den Fortschritt im Konto nicht löscht.
     S = Object.assign(blank(), { settings: S.settings, resetTs: st.user ? now() : 0 }); st.ses = null; st.view = null;
@@ -793,7 +793,19 @@ const A = {
   },
   async syncnow() { await pull(); render(); toast(st.syncErr ? "Sync fehlgeschlagen" : "Synchronisiert"); }
 };
-function confirmQuit() { return confirm("Prüfung abbrechen? Deine Antworten gehen verloren."); }
+function confirmQuit() { return ask("Prüfung abbrechen?", "Deine Antworten gehen verloren.", "Prüfung abbrechen", true, "Weiter prüfen"); }
+// Eigenes Bestätigungsfenster im Stil der App (statt des Browser-Fensters). Liefert true/false.
+function ask(title, text, ok, danger, no) {
+  return new Promise(res => {
+    const w = document.createElement("div");
+    w.innerHTML = `<div class="sheetbg" data-r="0"></div><div class="sheet anim ask" role="dialog" aria-modal="true"><button class="grab" data-r="0" aria-label="Schließen"></button><div class="sh"><b>${esc(title)}</b></div><div class="sb">${text.split("\n\n").map(t => `<p>${esc(t)}</p>`).join("")}<div class="btns"><button class="btn ghost" data-r="0">${esc(no || "Abbrechen")}</button><button class="btn${danger ? " danger" : ""}" data-r="1">${esc(ok)}</button></div></div></div>`;
+    const done = v => { document.removeEventListener("keydown", key, true); w.remove(); res(v); };
+    const key = e => { if (e.key === "Escape") { e.stopPropagation(); done(false); } };
+    w.addEventListener("click", e => { const b = e.target.closest("[data-r]"); if (b) done(b.dataset.r === "1"); });
+    document.addEventListener("keydown", key, true);
+    document.body.appendChild(w); w.querySelector('[data-r="1"]').focus();
+  });
+}
 function cardGrade(ok) { const s = st.ses; const id = s.items[s.i]; grade(S.c, id, ok); bump("c"); if (ok) s.known++; else s.items.push(id); save(); s.i++; s.turned = false; render(); }
 
 app.addEventListener("click", e => {
@@ -824,6 +836,8 @@ app.addEventListener("submit", async e => {
         : m.includes("password") ? "Das Passwort ist zu schwach. Bitte nimm mindestens 8 Zeichen."
         : m.includes("rate") ? "Zu viele Versuche. Bitte später nochmal probieren."
         : "Konto konnte nicht angelegt werden: " + error.message;
+    } else if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      st.authErr = "Für diese E-Mail gibt es schon ein Konto. Bitte melde dich an."; st.authMode = "login";
     } else if (!data.session) {
       st.authInfo = "Fast geschafft: Bitte bestätige den Link in der E-Mail, die wir dir geschickt haben. Danach hier anmelden.";
       st.authMode = "login";
