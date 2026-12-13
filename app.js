@@ -706,6 +706,7 @@ function render() {
   }
   if (st.toast) h += `<div class="toast">${esc(st.toast)}</div>`;
   app.innerHTML = h;
+  nativeBar();
   if (keep) { const el = app.querySelector(`[data-in="${keep}"]`); if (el) { el.focus(); const l = el.value.length; try { el.setSelectionRange(l, l); } catch (e) {} } }
 }
 
@@ -866,6 +867,29 @@ document.addEventListener("keydown", e => {
   if (s.type === "cards" && e.key === " ") { e.preventDefault(); A.flip(); }
   if (s.type === "game" && s.g === "blitz" && !s.end) { if (e.key === "ArrowRight") blitzAnswer(true); if (e.key === "ArrowLeft") blitzAnswer(false); }
 });
+
+// Android-App (Capacitor): Verlauf hinter der Statusleiste, Zurück-Taste
+const NP = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? window.Capacitor.Plugins : null;
+if (NP) {
+  document.documentElement.classList.add("native");
+  let top = 28; try { if (window.CEHNative) top = window.CEHNative.top() || top; } catch (e) {}
+  document.documentElement.style.setProperty("--sat", top + "px");
+  try { NP.StatusBar.setOverlaysWebView({ overlay: true }); } catch (e) {}
+  try { NP.App.addListener("backButton", () => {
+    const ab = document.querySelector(".sheetbg[data-r]"); if (ab) { ab.click(); return; }
+    if (st.more) { A.more(); return; }
+    const q = app.querySelector('[data-a="examquit"],[data-a="quit"],[data-a="back"]');
+    if (q) { q.click(); return; }
+    if (st.tab !== "lernweg") { A.tab({ k: "lernweg" }); return; }
+    NP.App.exitApp();
+  }); } catch (e) {}
+}
+function nativeBar() {
+  const P = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins; if (!P) return;
+  try { if (window.CEHNative) document.documentElement.style.setProperty("--sat", (window.CEHNative.top() || 28) + "px"); } catch (e) {}
+  const light = document.documentElement.getAttribute("data-theme") === "light" && !app.querySelector(".shead");
+  try { P.StatusBar.setStyle({ style: light ? "LIGHT" : "DARK" }); } catch (e) {}
+}
 
 Object.assign(A, GA);
 C.dbg = { Q, startQuiz, st: () => st };
