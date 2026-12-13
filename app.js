@@ -32,7 +32,7 @@ S.settings = Object.assign(blank().settings, S.settings || {});
 
 const st = {
   tab: "lernweg", view: null, ses: null, user: null, syncMsg: "", syncErr: "",
-  authErr: "", authBusy: false, q: "", toast: "", pick: { mods: {}, count: 20 }, examCfg: { count: 25, timed: true }
+  authErr: "", authBusy: false, authMode: "login", authInfo: "", q: "", toast: "", pick: { mods: {}, count: 20 }, examCfg: { count: 25, timed: true }
 };
 
 let saveT = null;
@@ -291,7 +291,7 @@ function pMehr() {
   h += `<div class="group">` + row("examsetup", "exam", "rose", "Probeprüfung", last ? `Zuletzt ${last.score} % (${last.n} Fragen)` : "Kurz oder wie echt") + `</div>`;
   const th = { auto: "Automatisch", dark: "Dunkel", light: "Hell" }[S.settings.theme];
   h += `<div class="group">` + row("set-theme", "moon", "stahl", "Darstellung", th) + row("set-lang", "lang", "cyan", "Sprache der Erklärungen", S.settings.lang === "de" ? "Deutsch" : "English") + row("set-goal", "goal", "mint", "Tagesziel", `${S.settings.goal} Karten und Fragen`) + row("set-acc", "user", "blau", "Konto & Sync", st.user ? `Angemeldet · ${st.user.email}` : "Nicht angemeldet (nur dieses Gerät)") + `</div>`;
-  h += `<div class="group">` + row("resetall", "reset", "rot", "Fortschritt zurücksetzen", "Alles auf 0, auf allen Geräten") + `</div>`;
+  h += `<div class="group">` + row("resetall", "reset", "rot", "Fortschritt zurücksetzen", st.user ? "Nur dein Konto, auf all deinen Geräten" : "Nur auf diesem Gerät") + `</div>`;
   h += `<p class="small muted" style="text-align:center;margin-top:18px">Eigene Übungsinhalte zu den offiziellen CEH-v13-Themen. Keine Original-Prüfungsfragen.</p>`;
   return h;
 }
@@ -346,7 +346,9 @@ function pSettings(kind) {
       h += `<div class="card pad"><div class="t" style="font-weight:600">${esc(st.user.email)}</div><div class="small muted">${esc(st.syncMsg || "")}</div>${st.syncErr ? `<div class="err">${esc(st.syncErr)}</div>` : ""}</div>`;
       h += `<button class="btn" data-a="syncnow">Jetzt synchronisieren</button><button class="btn ghost" data-a="logout">Abmelden</button>`;
     } else {
-      h += `<form data-f="login"><p class="small muted">Melde dich mit demselben Konto an wie im Rezeptbuch.</p><label class="field"><span>E-Mail</span><input name="email" type="email" autocomplete="username" required></label><label class="field"><span>Passwort</span><input name="pw" type="password" autocomplete="current-password" required></label>${st.authErr ? `<div class="err">${esc(st.authErr)}</div>` : ""}<button class="btn" type="submit" ${st.authBusy ? "disabled" : ""}>${st.authBusy ? "Melde an …" : "Anmelden"}</button></form>`;
+      const up = st.authMode === "signup";
+      h += `<form data-f="${up ? "signup" : "login"}"><p class="small muted">${up ? "Lege ein eigenes Konto an. Dein Fortschritt von diesem Gerät wird übernommen und auf all deinen Geräten abgeglichen." : "Melde dich mit deinem Konto an."}</p><label class="field"><span>E-Mail</span><input name="email" type="email" autocomplete="${up ? "email" : "username"}" value="${esc(st.authEmail || "")}" required></label><label class="field"><span>Passwort${up ? " (mind. 8 Zeichen)" : ""}</span><input name="pw" type="password" autocomplete="${up ? "new-password" : "current-password"}" ${up ? 'minlength="8"' : ""} required></label>${up ? `<label class="field"><span>Passwort wiederholen</span><input name="pw2" type="password" autocomplete="new-password" minlength="8" required></label>` : ""}${st.authErr ? `<div class="err">${esc(st.authErr)}</div>` : ""}${st.authInfo ? `<div class="card pad small">${esc(st.authInfo)}</div>` : ""}<button class="btn" type="submit" ${st.authBusy ? "disabled" : ""}>${st.authBusy ? (up ? "Lege Konto an …" : "Melde an …") : (up ? "Konto erstellen" : "Anmelden")}</button></form>`;
+      h += `<button class="btn ghost" data-a="authmode">${up ? "Ich habe schon ein Konto" : "Noch kein Konto? Konto erstellen"}</button>`;
     }
     return h;
   }
@@ -603,14 +605,25 @@ const A = {
   flip() { st.ses.turned = !st.ses.turned; render(); },
   cyes() { cardGrade(true); }, cno() { cardGrade(false); },
   async resetall() {
-    if (!confirm("Fortschritt wirklich auf 0 setzen?\n\nGelöscht werden gelesene Lektionen, beantwortete Fragen, Karteikarten, Fehlerstapel, Lesezeichen, Serie und Probeprüfungen – auf allen angemeldeten Geräten. Einstellungen bleiben.\n\nDas lässt sich nicht rückgängig machen.")) return;
-    S = Object.assign(blank(), { settings: S.settings, resetTs: now() }); st.ses = null; st.view = null;
+    const wo = st.user ? `für das Konto ${st.user.email} auf all seinen Geräten. Andere Konten bleiben unberührt.` : "nur auf diesem Gerät.";
+    if (!confirm(`Fortschritt wirklich auf 0 setzen?\n\nGelöscht werden gelesene Lektionen, beantwortete Fragen, Karteikarten, Fehlerstapel, Lesezeichen, Serie und Probeprüfungen – ${wo} Einstellungen bleiben.\n\nDas lässt sich nicht rückgängig machen.`)) return;
+    // Die Zurücksetz-Marke gilt nur fürs angemeldete Konto. Ohne Anmeldung wird nur das Gerät geleert,
+    // damit eine spätere Anmeldung den Fortschritt im Konto nicht löscht.
+    S = Object.assign(blank(), { settings: S.settings, resetTs: st.user ? now() : 0 }); st.ses = null; st.view = null;
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
     if (st.user && sb) await push();
     render(); scrollTop(); toast("Fortschritt zurückgesetzt");
   },
   // Konto
-  async logout() { await sb.auth.signOut(); st.user = null; render(); },
+  authmode() { st.authMode = st.authMode === "signup" ? "login" : "signup"; st.authErr = ""; st.authInfo = ""; render(); },
+  async logout() {
+    // Erst den letzten Stand hochladen, dann das Gerät leeren, damit das nächste Konto nicht fremden Fortschritt übernimmt.
+    clearTimeout(saveT); await push();
+    await sb.auth.signOut(); st.user = null; st.syncMsg = ""; st.authMode = "login";
+    const keep = S.settings; S = blank(); S.settings = keep;
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+    render(); toast("Abgemeldet. Dein Fortschritt bleibt im Konto gespeichert.");
+  },
   async syncnow() { await pull(); render(); toast(st.syncErr ? "Sync fehlgeschlagen" : "Synchronisiert"); }
 };
 function confirmQuit() { return confirm("Prüfung abbrechen? Deine Antworten gehen verloren."); }
@@ -625,9 +638,29 @@ app.addEventListener("input", e => { if (e.target.dataset.in === "q") { st.q = e
 app.addEventListener("submit", async e => {
   e.preventDefault();
   if (e.target.dataset.f === "login") {
-    const f = new FormData(e.target); st.authBusy = true; st.authErr = ""; render();
+    const f = new FormData(e.target); st.authEmail = String(f.get("email")).trim(); S.resetTs = 0; st.authBusy = true; st.authErr = ""; st.authInfo = ""; render();
     const { error } = await sb.auth.signInWithPassword({ email: String(f.get("email")).trim(), password: String(f.get("pw")) });
     st.authBusy = false; st.authErr = error ? "Anmeldung fehlgeschlagen. E-Mail oder Passwort prüfen." : ""; render();
+  }
+  if (e.target.dataset.f === "signup") {
+    const f = new FormData(e.target); const pw = String(f.get("pw")); st.authEmail = String(f.get("email")).trim();
+    st.authErr = ""; st.authInfo = "";
+    if (pw !== String(f.get("pw2"))) { st.authErr = "Die Passwörter stimmen nicht überein."; render(); return; }
+    S.resetTs = 0; st.authBusy = true; render();
+    const { data, error } = await sb.auth.signUp({ email: String(f.get("email")).trim(), password: pw, options: { emailRedirectTo: location.origin + location.pathname } });
+    st.authBusy = false;
+    if (error) {
+      const m = (error.message || "").toLowerCase();
+      st.authErr = m.includes("already") ? "Für diese E-Mail gibt es schon ein Konto. Bitte melde dich an."
+        : m.includes("not allowed") || m.includes("disabled") ? "Neue Konten können gerade nicht angelegt werden."
+        : m.includes("password") ? "Das Passwort ist zu schwach. Bitte nimm mindestens 8 Zeichen."
+        : m.includes("rate") ? "Zu viele Versuche. Bitte später nochmal probieren."
+        : "Konto konnte nicht angelegt werden: " + error.message;
+    } else if (!data.session) {
+      st.authInfo = "Fast geschafft: Bitte bestätige den Link in der E-Mail, die wir dir geschickt haben. Danach hier anmelden.";
+      st.authMode = "login";
+    }
+    render();
   }
 });
 // Wischen in Lektion und Karten
