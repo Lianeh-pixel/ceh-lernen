@@ -1,0 +1,10 @@
+{
+  "appId": "de.lianeh.cehlernen",
+  "appName": "CEH Lernen",
+  "webDir": "www",
+  "server": {
+    "url": "https://lianeh-pixel.github.io/ceh-lernen/",
+    "allowNavigation": ["lianeh-pixel.github.io", "*.supabase.co"]
+  },
+  "android": { "backgroundColor": "#2B2F37" }
+}
