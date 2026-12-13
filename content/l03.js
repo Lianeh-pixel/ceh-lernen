@@ -17,7 +17,11 @@ CEH.lx(3, [
     m: { de: "-oA = alle Formate gleichzeitig speichern.", en: "-oA = save all formats at once." } },
   { at: 6, t: { de: "Schutz gegen Scans", en: "Scanning countermeasures" },
     b: { de: "- Firewall und IDS/IPS so einstellen, dass sie Scans erkennen (viele SYNs, ungewöhnliche Flag-Kombinationen) und blocken.\n- Nicht benötigte Ports und Dienste schließen.\n- Eingehendes ICMP (Echo, Timestamp, Address Mask) filtern.\n- **Banner** verschleiern oder ändern, unnötige Header entfernen.\n- Fragmentierte Pakete am Perimeter zusammensetzen und prüfen.\n- Regelmäßig selbst scannen, um Überraschungen zu vermeiden.\n- Ingress- und Egress-Filterung gegen gefälschte Absender.",
-         en: "- Configure firewalls and IDS/IPS to detect scans (many SYNs, odd flag combinations) and block them.\n- Close unneeded ports and services.\n- Filter inbound ICMP (echo, timestamp, address mask).\n- Hide or change **banners**, remove unnecessary headers.\n- Reassemble and inspect fragmented packets at the perimeter.\n- Scan yourself regularly to avoid surprises.\n- Ingress and egress filtering against spoofed sources." } }
+         en: "- Configure firewalls and IDS/IPS to detect scans (many SYNs, odd flag combinations) and block them.\n- Close unneeded ports and services.\n- Filter inbound ICMP (echo, timestamp, address mask).\n- Hide or change **banners**, remove unnecessary headers.\n- Reassemble and inspect fragmented packets at the perimeter.\n- Scan yourself regularly to avoid surprises.\n- Ingress and egress filtering against spoofed sources." } },
+  { at: 4, t: { de: "Weitere Nmap-Scans", en: "More Nmap scans" },
+    b: { de: "- **-sL List Scan**: listet nur Ziele und deren DNS-Namen, sendet nichts an die Hosts\n- **-sM Maimon Scan**: FIN+ACK; manche BSD-Systeme verwerfen das Paket bei offenem Port statt RST zu senden\n- **-sW Window Scan**: wie ACK-Scan, wertet aber das TCP-Window-Feld im RST aus und kann so offen/geschlossen unterscheiden\n- **-sO IP Protocol Scan**: welche IP-Protokolle (ICMP, TCP, UDP, GRE …) unterstützt werden\n- **-sI Idle Scan** genauer: Man fragt die **IP-ID** des Zombies ab, schickt dann ein gefälschtes SYN (Absender = Zombie) ans Ziel und fragt die IP-ID erneut ab. Stieg sie um **2**, ist der Port **offen** (Zombie hat auf SYN/ACK mit RST geantwortet), um **1** ist er geschlossen oder gefiltert.\n- **--reason**: zeigt, warum Nmap einen Status vergeben hat\n- **--top-ports 1000**, **-r** (Ports der Reihe nach)",
+         en: "- **-sL list scan**: only lists targets and their DNS names, sends nothing to the hosts\n- **-sM Maimon scan**: FIN+ACK; some BSD systems drop the packet for open ports instead of sending RST\n- **-sW window scan**: like ACK scan, but inspects the TCP window field in the RST and can tell open from closed\n- **-sO IP protocol scan**: which IP protocols (ICMP, TCP, UDP, GRE …) are supported\n- **-sI idle scan** in detail: query the zombie's **IP ID**, send a spoofed SYN (source = zombie) to the target, query the IP ID again. If it rose by **2**, the port is **open** (the zombie answered the SYN/ACK with RST); by **1**, it's closed or filtered.\n- **--reason**: shows why Nmap assigned a state\n- **--top-ports 1000**, **-r** (ports in sequential order)" },
+    m: { de: "Idle Scan: IP-ID +2 = offen, +1 = zu.", en: "Idle scan: IP ID +2 = open, +1 = closed." } }
 ], [
   { f: "nmap -PR", b: "ARP ping: best host discovery on a LAN" },
   { f: "nmap -PE / -PP / -PM", b: "ICMP echo / timestamp / address mask ping" },
@@ -31,5 +35,9 @@ CEH.lx(3, [
   { f: "nmap -oA", b: "Save normal, XML and grepable output" },
   { f: "NSE", b: "Nmap Scripting Engine (Lua scripts)" },
   { f: "Network Topology Mapper", b: "Draws network diagrams from scan data" },
-  { f: "Proxychains", b: "Routes traffic through a chain of proxies" }
+  { f: "Proxychains", b: "Routes traffic through a chain of proxies" },
+  { f: "nmap -sL", b: "List scan: no packets to targets" },
+  { f: "nmap -sM", b: "Maimon scan (FIN/ACK)" },
+  { f: "nmap -sW", b: "Window scan" },
+  { f: "Idle scan IP ID +2", b: "Port is open" }
 ]);
