@@ -656,6 +656,8 @@ app.addEventListener("submit", async e => {
         : m.includes("password") ? "Das Passwort ist zu schwach. Bitte nimm mindestens 8 Zeichen."
         : m.includes("rate") ? "Zu viele Versuche. Bitte später nochmal probieren."
         : "Konto konnte nicht angelegt werden: " + error.message;
+    } else if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      st.authErr = "Für diese E-Mail gibt es schon ein Konto. Bitte melde dich an."; st.authMode = "login";
     } else if (!data.session) {
       st.authInfo = "Fast geschafft: Bitte bestätige den Link in der E-Mail, die wir dir geschickt haben. Danach hier anmelden.";
       st.authMode = "login";
